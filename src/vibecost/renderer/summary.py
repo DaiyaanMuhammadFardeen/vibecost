@@ -11,6 +11,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from vibecost import __version__ as VIBECOST_VERSION
 from vibecost.types.cost import CostBreakdown, PressureLevel
 from vibecost.types.scan import ScanResult
 from vibecost.types.simulation import AssembledContext, SimulationResult
@@ -164,7 +165,7 @@ def render_summary(
     emoji = _provider_emoji(cost.display_name, cost.model_id)
     header = Panel(
         Text(f"{emoji}  {cost.display_name}", style="bold cyan"),
-        subtitle=f"Context window: {context_window:,} tokens  |  vibecost v0.2.0",
+        subtitle=f"Context window: {context_window:,} tokens  |  vibecost v{VIBECOST_VERSION}",
         border_style="cyan",
     )
     console.print(header)
