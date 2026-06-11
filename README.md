@@ -19,9 +19,9 @@
 <br/>
 
 <p align="center">
-  <em>↓ Replace with your screenshot: <code>repo-assets/screenshot-demo.png</code></em><br/>
-  <a href="repo-assets/screenshot-demo.png">
-    <img src="repo-assets/screenshot-demo.png" alt="vibecost demo" width="700"/>
+  <em>↓ vibecost splash screen: <code>repo-assets/screenshot-splash.png</code></em><br/>
+  <a href="repo-assets/screenshot-splash.png">
+    <img src="repo-assets/screenshot-splash.png" alt="vibecost splash" width="700"/>
   </a>
 </p>
 
@@ -33,7 +33,7 @@
 
 - [Features](#features)
 - [Installation](#installation)
-- [Quick Start](#quick-start)
+- [Quick Start & Screenshots](#quick-start)
 - [Command Reference](#command-reference)
 - [Supported Models](#supported-models-15)
 - [Output Formats](#output-formats)
@@ -50,13 +50,14 @@
 
 - **🔮 Prompt Prediction** — `vibecost prompt` predicts which files and MCP tools an AI agent would use for a given query, with estimated token cost
 - **💰 Cost Simulation** — `vibecost scan` calculates full token breakdown and pricing for any model, including multi-turn agent loops
-- **⚖️ Model Comparison** — `vibecost compare` ranks all 15 models by cost for your codebase
+- **⚖️ Model Comparison** — `vibecost compare` ranks all 15 models by cost with visual cost bars and savings recommendations
 - **🧠 Reasoning Token Support** — Accurately estimates hidden thinking tokens for o1, o3-mini, DeepSeek-R1
 - **📦 Prompt Caching** — Models cache savings across multi-turn conversations
-- **🌊 Context Pressure Bar** — Visual indicator of how close you are to the context window limit
+- **🌊 Context Pressure Bar** — Gradient Unicode bar (green → red) showing context window utilization
 - **🔌 Real Tokenizers** — Uses HuggingFace `AutoTokenizer` + OpenAI `tiktoken` for accurate counts; falls back to provider-specific heuristics
 - **🔧 7 Built-in MCP Tools** — `read_file`, `edit_file`, `write_file`, `grep_search`, `glob_search`, `think`, `bash_command`
-- **⚙️ Configurable** — Per-project config via `vibecost init`, YAML/JSON tool definitions
+- **🎨 Polished Terminal UI** — Provider emoji icons, color-coded pricing tiers, phase indicators, model suggestions, tool emojis in predictions
+- **⚙️ Configurable** — Per-project config via `vibecost init` interactive wizard with step indicators and summary confirmation
 - **📤 JSON Output** — Machine-readable output for all commands (`-f json`)
 
 ---
@@ -119,9 +120,22 @@ vibecost scan src/vibecost
 ```
 
 <p align="center">
-  <em>↓ Place screenshot here: <code>repo-assets/screenshot-scan.png</code></em><br/>
+  <em>↓ vibecost scan output: <code>repo-assets/screenshot-scan.png</code></em><br/>
   <a href="repo-assets/screenshot-scan.png">
-    <img src="repo-assets/screenshot-scan.png" alt="vibecost scan output" width="650"/>
+    <img src="repo-assets/screenshot-scan.png" alt="vibecost scan output" width="700"/>
+  </a>
+</p>
+
+For a detailed view including the top 5 largest files and phase-level logging:
+
+```bash
+vibecost scan src/vibecost --verbose
+```
+
+<p align="center">
+  <em>↓ vibecost scan --verbose: <code>repo-assets/screenshot-scan-verbose.png</code></em><br/>
+  <a href="repo-assets/screenshot-scan-verbose.png">
+    <img src="repo-assets/screenshot-scan-verbose.png" alt="vibecost scan verbose" width="700"/>
   </a>
 </p>
 
@@ -141,27 +155,24 @@ vibecost compare src/vibecost
 ```
 
 <p align="center">
-  <em>↓ Place screenshot here: <code>repo-assets/screenshot-compare.png</code></em><br/>
+  <em>↓ vibecost compare output: <code>repo-assets/screenshot-compare.png</code></em><br/>
   <a href="repo-assets/screenshot-compare.png">
-    <img src="repo-assets/screenshot-compare.png" alt="vibecost compare output" width="650"/>
+    <img src="repo-assets/screenshot-compare.png" alt="vibecost compare output" width="700"/>
   </a>
 </p>
 
 Output ranked by total cost:
 
 ```
-# ┃ Model              ┃  Input ┃ Output ┃ Thinking ┃ Ctx% ┃ Pressure ┃   Cost
-━━━╇━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━╇━━━━━━━━
-1 │ ★ Gemini 2.0 Flash │ 75,073 │  2,000 │        - │ 7.8% │ SAFE     │ $0.0083
-2 │ GPT-4o Mini        │ 75,073 │  2,000 │        - │ 60.6%│ SAFE     │ $0.0125
-3 │ DeepSeek V3        │ 75,073 │  2,000 │        - │ 60.6%│ SAFE     │ $0.0225
-4 │ GLM-4              │ 75,073 │  2,000 │        - │ 60.6%│ SAFE     │ $0.0415
-5 │ DeepSeek R1        │ 75,073 │  2,000 │   32,000 │ 60.6%│ SAFE     │ $0.0489
+# ┃ Model              ┃ ┃  Input ┃ Output ┃ Thinking ┃ Ctx% ┃ Pressure ┃   Cost ┃ Cost Bar
+━╇━━━━━━━━━━━━━━━━━━━━━╇╇━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━
+1 │ 🏆 GPT-4o Mini     │🤖│ 75,073 │  2,000 │        - │ 60.6%│ SAFE     │ $0.0125│ ██░░░░░░
+2 │  Gemini 2.0 Flash  │🌐│ 75,073 │  2,000 │        - │ 7.8% │ SAFE     │ $0.0083│ █░░░░░░░
+3 │  Claude Haiku 3.5  │🌀│ 75,073 │  2,000 │        - │ 60.6%│ SAFE     │ $0.0480│ ████░░░░
 ...
-15│ o1                 │ 75,073 │  2,000 │   32,768 │ 38.6%│ SAFE     │ $1.2458
 ```
 
-The `★` marks the best value model. Reasoning models show their thinking token count.
+The 🏇 marks the best value model with a green `[BEST]` tag. Visual cost bars and provider emoji make comparisons instant. A recommendation line at the bottom shows potential savings against the most expensive model.
 
 ### 3. Predict what an AI agent would do with a query
 
@@ -170,43 +181,44 @@ vibecost prompt "add dark mode support to the renderer" --dir src/vibecost
 ```
 
 <p align="center">
-  <em>↓ Place screenshot here: <code>repo-assets/screenshot-prompt.png</code></em><br/>
+  <em>↓ vibecost prompt output: <code>repo-assets/screenshot-prompt.png</code></em><br/>
   <a href="repo-assets/screenshot-prompt.png">
-    <img src="repo-assets/screenshot-prompt.png" alt="vibecost prompt output" width="650"/>
+    <img src="repo-assets/screenshot-prompt.png" alt="vibecost prompt output" width="700"/>
   </a>
 </p>
 
 ```
 ╭──────────────────────────────────────────────────────────────────────────────╮
-│ Prompt Prediction                                                            │
+│ 🔮 Prompt Prediction                                                         │
 │ Model: gpt-4o  |  Reasoning: standard                                        │
 │ Query: add dark mode support to the renderer                                 │
+│ Files scanned: 58  |  Tokens scanned: 97,418                                 │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
+Selected 5/58 files (8.6%)
+
                                 Predicted Files
-  # ┃ File                   ┃ Relevance ┃ Tokens ┃ Reason
- ───╇────────────────────────╇───────────╇────────╇────────────────────────────
-  1 │ renderer/comparison.py │       19% │  1,500 │ Keyword 'renderer' found
-    │                        │           │        │ in path; Content matches 5
-  2 │ renderer/summary.py    │       16% │  3,634 │ Keyword 'renderer' found
-    │                        │           │        │ in path; Content matches 4
-  3 │ costs/calculator.py    │       16% │  2,071 │ Content matches 4 keyword(s)
-  4 │ renderer/overflow.py   │       13% │    880 │ Keyword 'renderer' found
-    │                        │           │        │ in path; Content matches 3
-  5 │ renderer/progress_bar..│       13% │    436 │ Keyword 'renderer' found
-    │                        │           │        │ in path; Content matches 3
+  # ┃ File                      ┃ Relevance ┃ Relevance Bar ┃ Tokens ┃ Reason
+  ───╇───────────────────────────╇───────────╇───────────────╇────────╇─────────
+  1 │ renderer/comparison.py    │       19% │ ██░░░░░░░░░░ │  1,500 │ Keyword…
+  2 │ renderer/summary.py       │       16% │ █░░░░░░░░░░░ │  3,634 │ Keyword…
+  3 │ costs/calculator.py       │       16% │ █░░░░░░░░░░░ │  2,071 │ 4 match…
+  4 │ renderer/overflow.py      │       13% │ █░░░░░░░░░░░ │    880 │ Keyword…
+  5 │ renderer/progress_bar.py  │       13% │ █░░░░░░░░░░░ │    436 │ Keyword…
 
-                      Predicted Tool Calls
-  # ┃ Tool       ┃ Arguments              ┃ Result Tokens
- ───╇────────────╇────────────────────────╇───────────────
-  1 │ think      │ thought=reasoning step │         1,024
-  2 │ write_file │ -                      │         2,048
+                     Predicted Tool Calls
+╭───┬──────────────────┬────────────────────────┬───────────────╮
+│ # │ Tool             │ Arguments              │ Result Tokens │
+├───┼──────────────────┼────────────────────────┼───────────────┤
+│ 1 │ 🧠  think        │ thought=reasoning step │         1,024 │
+│ 2 │ 📁  edit_file    │ -                      │         2,048 │
+╰───┴──────────────────┴────────────────────────┴───────────────╯
 
-         Estimated Usage
-  Total input tokens      15,284
-  Total output tokens      4,628
-
-  Estimated cost         $0.0845
+╭───────────────────────────── 💰 Estimated Usage ─────────────────────────────╮
+│   Total input tokens      15,284                                             │
+│   Total output tokens      4,628                                             │
+│   Estimated cost          $0.0845                                            │
+╰──────────────────────────────────────────────────────────────────────────────╯
 ```
 
 The predictor scores files by path keyword matching, content relevance, and file type. Tool calls are predicted from the query keywords.
@@ -282,6 +294,13 @@ Predict what files and tools an AI agent would use for a given query.
 
 List all available models and their pricing, grouped by provider.
 
+<p align="center">
+  <em>↓ vibecost profile list: <code>repo-assets/screenshot-profile.png</code></em><br/>
+  <a href="repo-assets/screenshot-profile.png">
+    <img src="repo-assets/screenshot-profile.png" alt="vibecost profile list" width="700"/>
+  </a>
+</p>
+
 ### `vibecost init`
 
 Interactive configuration wizard. Saves to `~/.config/vibecost/config.json`.
@@ -321,11 +340,17 @@ Adding a new model is a data-only change: just add an entry to `data/models.json
 ### Terminal (default)
 
 Rich, color-coded terminal output with:
-- Boxed header showing model and context window
+- Provider emoji icons in headers (🤖 OpenAI, 🌀 Anthropic, 🌐 Google, 🧠 DeepSeek...)
+- Phase progress indicators (`▶` / `✓`) for pipeline stages
 - Token breakdown table (scan → context → simulation)
-- Context pressure bar with color: 🟢 SAFE → 🟡 ELEVATED → 🟠 WARNING → 🔴 CRITICAL → ⚫ OVERFLOW
+- Gradient pressure bar with Unicode blocks (▓/░) colored green → yellow → orange → red
+- Color-coded costs (green < $0.01, yellow < $0.10, red ≥ $0.10)
 - Cost forecast with input/output/cache breakdown
 - Cache savings vs no-cache baseline
+- Top 5 heaviest files in verbose mode
+- Visual cost bar charts in model comparison
+- Relevance bars (█████░░░) in prompt predictions
+- Provider emoji + pricing tier colors in profile list
 - Per-file verbose breakdown (sorted descending)
 
 ### JSON (`-f json`)
