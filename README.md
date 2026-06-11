@@ -19,9 +19,8 @@
 <br/>
 
 <p align="center">
-  <em>↓ vibecost splash screen: <code>repo-assets/screenshot-splash.png</code></em><br/>
   <a href="repo-assets/screenshot-splash.png">
-    <img src="repo-assets/screenshot-splash.png" alt="vibecost splash" width="700"/>
+    <img src="repo-assets/screenshot-splash.png" alt="vibecost splash screen" width="700"/>
   </a>
 </p>
 
@@ -120,7 +119,6 @@ vibecost scan src/vibecost
 ```
 
 <p align="center">
-  <em>↓ vibecost scan output: <code>repo-assets/screenshot-scan.png</code></em><br/>
   <a href="repo-assets/screenshot-scan.png">
     <img src="repo-assets/screenshot-scan.png" alt="vibecost scan output" width="700"/>
   </a>
@@ -133,7 +131,6 @@ vibecost scan src/vibecost --verbose
 ```
 
 <p align="center">
-  <em>↓ vibecost scan --verbose: <code>repo-assets/screenshot-scan-verbose.png</code></em><br/>
   <a href="repo-assets/screenshot-scan-verbose.png">
     <img src="repo-assets/screenshot-scan-verbose.png" alt="vibecost scan verbose" width="700"/>
   </a>
@@ -155,7 +152,6 @@ vibecost compare src/vibecost
 ```
 
 <p align="center">
-  <em>↓ vibecost compare output: <code>repo-assets/screenshot-compare.png</code></em><br/>
   <a href="repo-assets/screenshot-compare.png">
     <img src="repo-assets/screenshot-compare.png" alt="vibecost compare output" width="700"/>
   </a>
@@ -181,7 +177,6 @@ vibecost prompt "add dark mode support to the renderer" --dir src/vibecost
 ```
 
 <p align="center">
-  <em>↓ vibecost prompt output: <code>repo-assets/screenshot-prompt.png</code></em><br/>
   <a href="repo-assets/screenshot-prompt.png">
     <img src="repo-assets/screenshot-prompt.png" alt="vibecost prompt output" width="700"/>
   </a>
@@ -295,7 +290,6 @@ Predict what files and tools an AI agent would use for a given query.
 List all available models and their pricing, grouped by provider.
 
 <p align="center">
-  <em>↓ vibecost profile list: <code>repo-assets/screenshot-profile.png</code></em><br/>
   <a href="repo-assets/screenshot-profile.png">
     <img src="repo-assets/screenshot-profile.png" alt="vibecost profile list" width="700"/>
   </a>
