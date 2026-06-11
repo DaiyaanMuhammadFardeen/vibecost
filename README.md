@@ -1,47 +1,48 @@
-<img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+"/> <img src="https://img.shields.io/badge/tests-400%20passing-brightgreen" alt="400 tests passing"/> <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"/> <img src="https://img.shields.io/badge/models-15-blueviolet" alt="15 models"/>
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue?style=flat-square" alt="Python 3.10+"/>
+  <img src="https://img.shields.io/github/license/DaiyaanMuhammadFardeen/vibecost?style=flat-square" alt="License"/>
+  <img src="https://img.shields.io/github/stars/DaiyaanMuhammadFardeen/vibecost?style=flat-square&label=stars" alt="Stars"/>
+  <img src="https://img.shields.io/github/last-commit/DaiyaanMuhammadFardeen/vibecost?style=flat-square" alt="Last Commit"/>
+  <img src="https://img.shields.io/badge/models-15-blueviolet?style=flat-square" alt="15 Models"/>
+  <img src="https://img.shields.io/badge/tests-400%20passing-brightgreen?style=flat-square" alt="400 Tests"/>
+</p>
 
-# vibecost — Prompt-Based Token Estimation & LLM Cost Simulator
+<h1 align="center">🧠 vibecost</h1>
+<p align="center"><strong>Prompt-Based Token Estimation & LLM Cost Simulator</strong></p>
 
-**vibecost** is a local-first CLI that simulates how an AI agent would interact with your codebase — predicting which files it would read, what tools it would call, and exactly how much it would cost — all **without making a single API call**.
+<p align="center">
+  Simulate how an AI agent would interact with your codebase — predicting which files it would read, what tools it would call, and exactly how much it would cost — all <strong>without making a single API call</strong>.
+  <br/>
+  Budget AI coding sessions, compare model pricing, and understand token costs before you commit to a workflow.
+</p>
 
-Use it to budget AI coding sessions, compare model pricing, and understand token costs before you commit to a workflow.
+<br/>
 
-```
-$ vibecost scan src/vibecost
+<p align="center">
+  <em>↓ Replace with your screenshot: <code>repo-assets/screenshot-demo.png</code></em><br/>
+  <a href="repo-assets/screenshot-demo.png">
+    <img src="repo-assets/screenshot-demo.png" alt="vibecost demo" width="700"/>
+  </a>
+</p>
 
-╭──────────────────────────────────────────────────────────────────────────────╮
-│ vibecost — GPT-4o                                                              │
-╰─────────────────────── Context window: 128,000 tokens ───────────────────────╯
+<br/>
 
-        Token Breakdown
-  Scan
-    Total files            52
-    Total tokens       73,801
-    Total size       175.1 KB
+---
 
-  Context
-    System prompt           7
-    File context       74,488
-    Overhead              578
-    Total base         75,073
+## 📋 Table of Contents
 
-  Simulation
-    Loops                   1
-    Total input        75,073
-    Total output        2,000
-
-  60.6%  (SAFE) ━━━━━━━━━━━━━━━━━━━━━━━━                  61%
-  60.6%  (SAFE)  of  #128,000 context window
-
-        Cost Forecast
-  Input cost        $0.1877
-  Output cost       $0.0200
-  Cache write       $0.1877
-
-  Total cost        $0.2077
-
-  Max safe loops         15
-```
+- [Features](#features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Command Reference](#command-reference)
+- [Supported Models](#supported-models-15)
+- [Output Formats](#output-formats)
+- [Architecture](#architecture)
+- [Prompt Prediction Engine](#prompt-prediction-engine)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Example Workflows](#example-workflows)
+- [License](#license)
 
 ---
 
@@ -70,7 +71,7 @@ $ vibecost scan src/vibecost
 ### Install from source
 
 ```bash
-git clone https://github.com/daiyaan2002/vibecost.git
+git clone https://github.com/DaiyaanMuhammadFardeen/vibecost.git
 cd vibecost
 python3 -m venv .venv
 source .venv/bin/activate
@@ -117,6 +118,13 @@ vibecost --help
 vibecost scan src/vibecost
 ```
 
+<p align="center">
+  <em>↓ Place screenshot here: <code>repo-assets/screenshot-scan.png</code></em><br/>
+  <a href="repo-assets/screenshot-scan.png">
+    <img src="repo-assets/screenshot-scan.png" alt="vibecost scan output" width="650"/>
+  </a>
+</p>
+
 This runs the full pipeline:
 1. Walks all files (respecting `.gitignore`)
 2. Detects binary files by extension + magic bytes
@@ -131,6 +139,13 @@ This runs the full pipeline:
 ```bash
 vibecost compare src/vibecost
 ```
+
+<p align="center">
+  <em>↓ Place screenshot here: <code>repo-assets/screenshot-compare.png</code></em><br/>
+  <a href="repo-assets/screenshot-compare.png">
+    <img src="repo-assets/screenshot-compare.png" alt="vibecost compare output" width="650"/>
+  </a>
+</p>
 
 Output ranked by total cost:
 
@@ -153,6 +168,13 @@ The `★` marks the best value model. Reasoning models show their thinking token
 ```bash
 vibecost prompt "add dark mode support to the renderer" --dir src/vibecost
 ```
+
+<p align="center">
+  <em>↓ Place screenshot here: <code>repo-assets/screenshot-prompt.png</code></em><br/>
+  <a href="repo-assets/screenshot-prompt.png">
+    <img src="repo-assets/screenshot-prompt.png" alt="vibecost prompt output" width="650"/>
+  </a>
+</p>
 
 ```
 ╭──────────────────────────────────────────────────────────────────────────────╮

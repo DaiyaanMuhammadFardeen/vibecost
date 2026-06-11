@@ -35,8 +35,8 @@ transformers = [
 ]
 
 [project.urls]
-homepage = "https://github.com/daiyaan2002/vibecost"
-repository = "https://github.com/daiyaan2002/vibecost"
+homepage = "https://github.com/DaiyaanMuhammadFardeen/vibecost"
+repository = "https://github.com/DaiyaanMuhammadFardeen/vibecost"
 
 [project.scripts]
 vibecost = "vibecost.__main__:main"
