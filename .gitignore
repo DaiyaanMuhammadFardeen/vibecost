@@ -1,0 +1,84 @@
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+develop-eggs/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+
+# ─── Virtual Environment ─────────────────────────────────
+.venv/
+venv/
+env/
+.venv_*/
+.env/
+
+# ─── Testing ─────────────────────────────────────────────
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+*.cover
+coverage/
+.coverage/
+.coverage.*
+coverage.xml
+*.report.json
+tests/.coverage
+
+# ─── IDE / Editor ────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.iml
+.vscode-server/
+*.sublime-*
+
+# ─── OS Files ────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ─── Python Packaging ────────────────────────────────────
+*.whl
+*.tar.gz
+*.zip
+*.manifest
+spec/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+MANIFEST
+
+# ─── Jupyter / Notebooks ────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── TypeScript artifacts (previous version) ────────────
+node_modules/
+*.tsbuildinfo
+
+# ─── Vibecost project-specific ────────────────────────────
+.vibecost/
+vibecost.log
