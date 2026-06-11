@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vibecost"
+version = "0.2.0"
+description = "Prompt-based token estimation and LLM cost simulation CLI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+keywords = ["tokenizer", "llm", "cost-estimation", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+dependencies = [
+    "click>=8.1",
+    "rich>=13.0",
+    "tiktoken>=0.7",
+    "sentencepiece>=0.2.0",
+    "platformdirs>=4.0",
+    "questionary>=2.0",
+    "pyyaml>=6.0",
+    "pathspec>=0.12",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+transformers = [
+    "transformers>=4.40.0",
+    "torch>=2.0.0",
+]
+
+[project.urls]
+homepage = "https://github.com/daiyaan2002/vibecost"
+repository = "https://github.com/daiyaan2002/vibecost"
+
+[project.scripts]
+vibecost = "vibecost.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
