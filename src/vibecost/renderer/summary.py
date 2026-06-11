@@ -8,7 +8,6 @@ from typing import Any
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import BarColumn, Progress, TextColumn
 from rich.table import Table
 from rich.text import Text
 
@@ -37,6 +36,50 @@ _PRESSURE_BAR_COLORS: dict[PressureLevel, str] = {
 }
 
 
+_PROVIDER_EMOJI: dict[str, str] = {
+    "openai": "🤖",
+    "anthropic": "🌀",
+    "google": "\U0001F310",
+    "deepseek": "🧠",
+    "meta": "💜",
+    "alibaba": "☁️",
+    "mistral": "🌬️",
+    "cohere": "🔮",
+    "zhipu": "🏔️",
+}
+
+
+def _provider_emoji(display_name: str, model_id: str = "") -> str:
+    """Look up the provider emoji from a model display name or model id."""
+    # Check display_name first
+    lower = display_name.lower()
+    for provider, emoji in _PROVIDER_EMOJI.items():
+        if provider in lower:
+            return emoji
+    # Fallback: check model_id for known provider keywords
+    if model_id:
+        mid = model_id.lower()
+        if "gpt" in mid or mid.startswith("o") or "chatgpt" in mid:
+            return "🤖"
+        if "claude" in mid:
+            return "🌀"
+        if "gemini" in mid:
+            return "\U0001F310"
+        if "deepseek" in mid:
+            return "🧠"
+        if "llama" in mid:
+            return "💜"
+        if "qwen" in mid:
+            return "☁️"
+        if "mistral" in mid:
+            return "🌬️"
+        if "command" in mid:
+            return "🔮"
+        if "glm" in mid:
+            return "🏔️"
+    return "⚡"
+
+
 def _format_size(size: float) -> str:
     """Human-readable file size."""
     for unit in ("B", "KB", "MB", "GB"):
@@ -46,9 +89,42 @@ def _format_size(size: float) -> str:
     return f"{size:.1f} TB"
 
 
+def _style_cost(total_cost: float) -> Text:
+    """Return a colour-styled Text for a cost value."""
+    if total_cost < 0.01:
+        return Text(f"${total_cost:.4f}", style="green")
+    elif total_cost < 0.10:
+        return Text(f"${total_cost:.4f}", style="yellow")
+    else:
+        return Text(f"${total_cost:.4f}", style="bold red")
+
+
 def _pressure_text(level: PressureLevel, ratio: float) -> Text:
     style = _PRESSURE_STYLES.get(level, "")
     return Text(f"{ratio:.1%}  ({level})", style=style)
+
+
+def _gradient_bar(ratio: float, width: int = 20) -> str:
+    """Render a horizontal pressure bar using Unicode blocks.
+    Green → yellow → orange → red gradient based on ratio.
+    """
+    filled = int(ratio * width)
+    filled = min(filled, width)
+    bar = ""
+    for i in range(width):
+        if i < filled:
+            pos_ratio = i / width
+            if pos_ratio < 0.25:
+                bar += "[green]▓[/]"
+            elif pos_ratio < 0.50:
+                bar += "[yellow]▓[/]"
+            elif pos_ratio < 0.75:
+                bar += "[orange1]▓[/]"
+            else:
+                bar += "[red]▓[/]"
+        else:
+            bar += "[dim]░[/]"
+    return bar
 
 
 # ---------------------------------------------------------------------------
@@ -85,9 +161,10 @@ def render_summary(
     # ------------------------------------------------------------------
     model_id = sim_result.model_id
     context_window = cost.context_window
+    emoji = _provider_emoji(cost.display_name, cost.model_id)
     header = Panel(
-        Text(f"vibecost — {cost.display_name}", style="bold cyan"),
-        subtitle=f"Context window: {context_window:,} tokens",
+        Text(f"{emoji}  {cost.display_name}", style="bold cyan"),
+        subtitle=f"Context window: {context_window:,} tokens  |  vibecost v0.2.0",
         border_style="cyan",
     )
     console.print(header)
@@ -110,7 +187,18 @@ def render_summary(
     token_table.add_row("[bold]Scan[/]", "")
     token_table.add_row("  Total files", f"{scan_result.total_files:,}")
     token_table.add_row("  Total tokens", f"{scan_result.total_tokens:,}")
+    if scan_result.total_files > 0:
+        avg_tokens = scan_result.total_tokens / scan_result.total_files
+        token_table.add_row(
+            "  Avg tokens/file", f"{avg_tokens:.1f}"
+        )
     token_table.add_row("  Total size", _format_size(scan_result.total_size_bytes))
+    if scan_result.skipped_binary > 0 or scan_result.skipped_ignored > 0:
+        token_table.add_row(
+            "  Skipped",
+            f"{scan_result.skipped_binary:,} binary  /  "
+            f"{scan_result.skipped_ignored:,} ignored",
+        )
 
     # Context breakdown (from AssembledContext if available)
     token_table.add_row("")
@@ -147,31 +235,15 @@ def render_summary(
     console.print()
 
     # ------------------------------------------------------------------
-    # 3. Context pressure bar
+    # 3. Context pressure bar (gradient)
     # ------------------------------------------------------------------
     ratio = cost.pressure_ratio
     level = cost.pressure_level
-    bar_color = _PRESSURE_BAR_COLORS.get(level, "green")
-
-    pressure_progress = Progress(
-        TextColumn("[progress.description]{task.description}"),
-        BarColumn(complete_style=bar_color, finished_style=bar_color),
-        TextColumn("[progress.percentage]{task.percentage:>3.0f}%"),
-        console=console,
-    )
-    # Clamp display percentage to 100 for the bar (overflow still shows 100%)
-    display_pct = min(ratio * 100, 100)
-    task_id = pressure_progress.add_task(
-        _pressure_text(level, ratio).plain,
-        total=100,
-    )
-    pressure_progress.update(task_id, completed=display_pct)
-    console.print(pressure_progress)
-    # Show explicit text label underneath
-    label = _pressure_text(level, ratio)
-    console.print(
-        f"  {label}  of  #{context_window:,} context window"
-    )
+    bar = _gradient_bar(ratio)
+    label_style = _PRESSURE_STYLES.get(level, "green")
+    label = Text(f"  {ratio:.1%}  ({level})  of  {context_window:,} context window", style=label_style)
+    console.print(Panel(bar, title="[bold]Context Pressure[/]", border_style=label_style))
+    console.print(label)
     console.print()
 
     # ------------------------------------------------------------------
@@ -187,15 +259,15 @@ def render_summary(
     cost_table.add_column("Item", style="dim")
     cost_table.add_column("Value", justify="right")
 
-    cost_table.add_row("Input cost", f"${cost.input_cost:.4f}")
-    cost_table.add_row("Output cost", f"${cost.output_cost:.4f}")
+    cost_table.add_row("Input cost", Text(f"${cost.input_cost:.4f}", style="dim"))
+    cost_table.add_row("Output cost", Text(f"${cost.output_cost:.4f}", style="dim"))
     if cost.cache_write_cost > 0:
-        cost_table.add_row("Cache write", f"${cost.cache_write_cost:.4f}")
+        cost_table.add_row("Cache write", Text(f"${cost.cache_write_cost:.4f}", style="dim"))
     if cost.cache_read_cost > 0:
-        cost_table.add_row("Cache read", f"${cost.cache_read_cost:.4f}")
+        cost_table.add_row("Cache read", Text(f"${cost.cache_read_cost:.4f}", style="dim"))
 
     cost_table.add_row("")
-    cost_table.add_row("[bold]Total cost[/]", f"[bold]${cost.total_cost:.4f}[/]")
+    cost_table.add_row("[bold]Total cost[/]", _style_cost(cost.total_cost))
 
     if cost.cache_savings > 0:
         cost_table.add_row("")

@@ -7,6 +7,7 @@ import sys
 from dataclasses import asdict
 
 import click
+import rich.box
 from rich.console import Console
 from rich.table import Table
 from rich.panel import Panel
@@ -20,6 +21,58 @@ from vibecost.cli.flags import (
 from vibecost.config.models import load_model
 from vibecost.prompt import predict_prompt
 from vibecost.scanner import walk_directory
+
+
+# ------------------------------------------------------------------
+# Visual helpers
+# ------------------------------------------------------------------
+
+
+def _relevance_bar(score: float, width: int = 12) -> str:
+    """Render a horizontal bar showing relevance score."""
+    filled = int(score * width)
+    filled = max(0, min(filled, width))
+    bar = "█" * filled + "░" * (width - filled)
+    if score >= 0.8:
+        return f"[green]{bar}[/]"
+    elif score >= 0.5:
+        return f"[yellow]{bar}[/]"
+    else:
+        return f"[dim]{bar}[/]"
+
+
+def _style_filepath(path: str) -> str:
+    """Color-code a file path based on its extension."""
+    ext = path.rsplit(".", 1)[-1].lower() if "." in path else ""
+    code_exts = {"py", "js", "ts", "tsx", "jsx", "rs", "go", "java", "c", "cpp", "h"}
+    doc_exts = {"md", "rst", "txt"}
+    config_exts = {"json", "yaml", "yml", "toml", "cfg", "ini"}
+    style_exts = {"css", "scss", "html"}
+    if ext in code_exts:
+        return f"[cyan]{path}[/]"
+    elif ext in doc_exts:
+        return f"[green]{path}[/]"
+    elif ext in config_exts:
+        return f"[yellow]{path}[/]"
+    elif ext in style_exts:
+        return f"[magenta]{path}[/]"
+    return path
+
+
+def _tool_emoji(tool_name: str) -> str:
+    """Pick an emoji for a tool based on its name keywords."""
+    name_lower = tool_name.lower()
+    if any(kw in name_lower for kw in ("read", "write", "edit", "search", "glob", "grep", "find")):
+        return "📁"
+    elif any(kw in name_lower for kw in ("fetch", "request", "browse", "search", "curl", "web")):
+        return "🌐"
+    elif any(kw in name_lower for kw in ("run", "exec", "bash", "shell", "python", "node")):
+        return "⚡"
+    elif any(kw in name_lower for kw in ("query", "sql", "db", "mongo", "postgres")):
+        return "🗄️"
+    elif any(kw in name_lower for kw in ("message", "email", "slack", "discord")):
+        return "💬"
+    return "🔧"
 
 
 @click.command("prompt")
@@ -126,14 +179,30 @@ def prompt(
 
     # -- Header
     header = Panel(
-        f"[bold cyan]Prompt Prediction[/]\n"
+        f"[bold cyan]🔮 Prompt Prediction[/]\n"
         f"[dim]Model:[/] {prediction.model_id}  |  "
         f"[dim]Reasoning:[/] {prediction.reasoning_profile}\n"
-        f"[dim]Query:[/] {prediction.query}",
+        f"[dim]Query:[/] {prediction.query}\n"
+        f"[dim]Files scanned:[/] {scan_result.total_files:,}  |  "
+        f"[dim]Tokens scanned:[/] {scan_result.total_tokens:,}",
         border_style="cyan",
     )
     console.print()
     console.print(header)
+    console.print()
+
+    # -- Confidence indicator
+    confidence_pct = len(prediction.predicted_files) / max(scan_result.total_files, 1) * 100
+    if confidence_pct < 1:
+        style = "green"
+    elif confidence_pct < 5:
+        style = "yellow"
+    else:
+        style = "dim"
+    console.print(
+        f"[{style}]Selected {len(prediction.predicted_files)}/{scan_result.total_files} files "
+        f"({confidence_pct:.1f}%)[/]"
+    )
     console.print()
 
     # -- Predicted files
@@ -143,10 +212,12 @@ def prompt(
             title_style="bold",
             show_edge=True,
             padding=(0, 1),
+            box=rich.box.ROUNDED,
         )
         file_table.add_column("#", justify="right", style="dim")
         file_table.add_column("File", style="bold")
         file_table.add_column("Relevance", justify="right")
+        file_table.add_column("Relevance Bar")
         file_table.add_column("Tokens", justify="right")
         file_table.add_column("Reason")
 
@@ -154,8 +225,9 @@ def prompt(
             score_str = f"{pf.relevance_score:.0%}" if pf.relevance_score <= 1.0 else f"{pf.relevance_score:.1f}"
             file_table.add_row(
                 str(idx),
-                pf.relative_path,
+                _style_filepath(pf.relative_path),
                 score_str,
+                _relevance_bar(pf.relevance_score),
                 f"{pf.tokens:,}" if pf.tokens else "-",
                 pf.reason,
             )
@@ -163,7 +235,7 @@ def prompt(
         console.print(file_table)
         console.print()
     else:
-        console.print("[dim]No files predicted.[/]")
+        console.print("[yellow]📭 No files predicted for this query.[/]")
         console.print()
 
     # -- Predicted MCP tool calls
@@ -173,6 +245,7 @@ def prompt(
             title_style="bold",
             show_edge=True,
             padding=(0, 1),
+            box=rich.box.ROUNDED,
         )
         tool_table.add_column("#", justify="right", style="dim")
         tool_table.add_column("Tool", style="bold")
@@ -185,7 +258,7 @@ def prompt(
             ) if pc.arguments else "-"
             tool_table.add_row(
                 str(idx),
-                pc.tool_name,
+                f"{_tool_emoji(pc.tool_name)}  {pc.tool_name}",
                 args_str,
                 f"{pc.result_tokens:,}",
             )
@@ -224,5 +297,11 @@ def prompt(
         f"[bold]${estimated_total:.4f}[/]",
     )
 
-    console.print(summary_table)
+    summary_panel = Panel(
+        summary_table,
+        title="💰 Estimated Usage",
+        border_style="green",
+        padding=(1, 2),
+    )
+    console.print(summary_panel)
     console.print()

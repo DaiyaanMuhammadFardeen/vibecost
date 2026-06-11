@@ -9,6 +9,7 @@ from dataclasses import asdict
 
 import click
 from rich.console import Console
+from rich.panel import Panel
 
 from vibecost.cli.flags import (
     cost_limit_option,
@@ -91,7 +92,7 @@ def compare(
     # ------------------------------------------------------------------
     # 3. Walk directory (once, shared across all models)
     # ------------------------------------------------------------------
-    console.print(f"[dim]Scanning directory: {directory}[/]")
+    console.print("[bold cyan]▶[/] Scanning directory...")
 
     scan_result = walk_directory(
         directory,
@@ -101,8 +102,8 @@ def compare(
     )
 
     console.print(
-        f"[dim]Found {scan_result.total_files} files, "
-        f"{scan_result.total_tokens:,} tokens[/]"
+        f"  [green]✓[/] Found {scan_result.total_files:,} files "
+        f"({scan_result.total_tokens:,} tokens)"
     )
 
     # Optionally limit files
@@ -136,7 +137,10 @@ def compare(
             with open(system_prompt, "r", encoding="utf-8") as fh:
                 system_prompt_text = fh.read()
         except OSError as exc:
-            console.print(f"[red]Error reading system prompt file:[/] {exc}")
+            console.print(Panel(
+                f"[red]Error reading system prompt file:[/] {exc}",
+                border_style="red",
+            ))
             sys.exit(1)
     elif user_config.get("system_prompt_path"):
         sp_path = user_config["system_prompt_path"]
@@ -158,19 +162,26 @@ def compare(
             for m_list in grouped.values():
                 models.extend(m_list)
         if not models:
-            console.print(
-                f"[yellow]Warning: No models found for provider(s): {providers}[/]"
+            all_grouped = get_models_by_provider()
+            available_providers = list(all_grouped.keys())
+            msg = (
+                f"[yellow]Warning: No models found for provider(s): {providers}[/]\n"
+                f"[dim]Available providers: {', '.join(sorted(available_providers))}[/]"
             )
+            console.print(Panel(msg, border_style="yellow"))
             sys.exit(0)
     else:
         all_models = load_models()
         models = list(all_models.values())
 
     if not models:
-        console.print("[red]No models available for comparison.[/]")
+        console.print(Panel(
+            "[red]No models available for comparison.[/]",
+            border_style="red",
+        ))
         sys.exit(1)
 
-    console.print(f"[dim]Comparing {len(models)} models...[/]")
+    console.print(f"[bold cyan]▶[/] Comparing {len(models)} models...")
 
     # ------------------------------------------------------------------
     # 6. Determine global thinking defaults
@@ -242,6 +253,19 @@ def compare(
         output_estimate=output_estimate,
         rows=rows,
     )
+
+    # Header panel
+    unique_providers = len(set(m.provider for m in models))
+    console.print()
+    console.print(Panel(
+        f"[bold cyan]📊 Model Comparison[/]\n"
+        f"[dim]Directory:[/] {directory}\n"
+        f"[dim]Models:[/] {len(models)} models across {unique_providers} providers\n"
+        f"[dim]Files:[/] {scan_result.total_files:,}  |  "
+        f"[dim]Tokens:[/] {scan_result.total_tokens:,}",
+        border_style="cyan",
+    ))
+    console.print()
 
     if format == "json":
         payload = asdict(comparison)

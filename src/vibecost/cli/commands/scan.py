@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import difflib
 import logging
 import sys
 
 import click
 from rich.console import Console
+from rich.panel import Panel
 
 from vibecost.cli.flags import (
     cost_limit_option,
@@ -21,9 +23,10 @@ from vibecost.cli.flags import (
     thinking_option,
     verbose_option,
 )
-from vibecost.config.models import load_model
+from vibecost.config.models import load_model, load_models
 from vibecost.config.user_config import load_user_config
 from vibecost.renderer import render_json_output, render_summary, render_overflow_warning
+from vibecost.renderer.summary import _format_size
 from vibecost.scanner import walk_directory
 from vibecost.simulation import (
     assemble_context,
@@ -85,13 +88,24 @@ def scan(
     # ------------------------------------------------------------------
     user_config = load_user_config()
 
+    if not verbose:
+        console.print()
+        console.print("[bold cyan]▶[/] Loading configuration...")
+
     try:
         model_cfg = load_model(model)
-    except KeyError as exc:
-        console.print(f"[red]Error:[/] {exc}")
+    except KeyError:
+        all_models = load_models()
+        suggestions = difflib.get_close_matches(model, all_models.keys(), n=3, cutoff=0.4)
+        msg = f"[red]Error:[/] Unknown model '{model}'"
+        if suggestions:
+            msg += f"\n[dim]Did you mean:[/] {', '.join(suggestions)}?"
+        console.print(Panel(msg, border_style="red"))
         sys.exit(1)
 
-    if verbose:
+    if not verbose:
+        console.print(f"  [green]✓[/] Model loaded: {model_cfg.display_name}")
+    elif verbose:
         console.print(f"[dim]Loaded model:[/] {model_cfg.id} ({model_cfg.display_name})")
 
     # ------------------------------------------------------------------
@@ -110,6 +124,8 @@ def scan(
     # ------------------------------------------------------------------
     # 3. Walk directory
     # ------------------------------------------------------------------
+    if not verbose:
+        console.print("[bold cyan]▶[/] Scanning directory...")
     if verbose:
         console.print(f"[dim]Scanning directory:[/] {directory}")
 
@@ -120,11 +136,49 @@ def scan(
         model_id=model_cfg.id,
     )
 
-    if verbose:
+    if not verbose:
+        console.print(
+            f"  [green]✓[/] Found {scan_result.total_files:,} files "
+            f"({scan_result.total_tokens:,} tokens, "
+            f"{_format_size(scan_result.total_size_bytes)})"
+        )
+    elif verbose:
         console.print(
             f"[dim]Found {scan_result.total_files} files, "
             f"{scan_result.total_tokens:,} tokens[/]"
         )
+
+    # Top 5 largest files (verbose mode only)
+    if verbose and scan_result.file_map.entries:
+        sorted_entries = sorted(
+            scan_result.file_map.entries.items(),
+            key=lambda x: x[1].tokens,
+            reverse=True,
+        )[:5]
+        from rich.table import Table as RichTable
+        table = RichTable(show_header=False, box=None, padding=(0, 2))
+        table.add_column("Rank", style="dim", width=4)
+        table.add_column("Path", style="bold")
+        table.add_column("Tokens", justify="right", style="dim")
+        table.add_column("Size", justify="right", style="dim")
+        for i, (path, entry) in enumerate(sorted_entries, 1):
+            table.add_row(
+                f"#{i}",
+                path,
+                f"{entry.tokens:,}",
+                _format_size(entry.size_bytes),
+            )
+        console.print(table)
+
+    # Large project warning
+    if scan_result.total_files > 500 or scan_result.total_size_bytes > 100 * 1024 * 1024:
+        panel = Panel(
+            f"[yellow]Large project detected:[/] {scan_result.total_files:,} files, "
+            f"{_format_size(scan_result.total_size_bytes)}. "
+            f"Consider using --max-files or --max-kb to limit scope.",
+            border_style="yellow",
+        )
+        console.print(panel)
 
     # Optionally limit files
     if max_files is not None and max_files > 0:
@@ -159,7 +213,7 @@ def scan(
             with open(system_prompt, "r", encoding="utf-8") as fh:
                 system_prompt_text = fh.read()
         except OSError as exc:
-            console.print(f"[red]Error reading system prompt file:[/] {exc}")
+            console.print(Panel(f"[red]Error reading system prompt file:[/] {exc}", border_style="red"))
             sys.exit(1)
     elif user_config.get("system_prompt_path"):
         sp_path = user_config["system_prompt_path"]
@@ -176,15 +230,23 @@ def scan(
     # ------------------------------------------------------------------
     # 5. Assemble context
     # ------------------------------------------------------------------
+    if not verbose:
+        console.print("[bold cyan]▶[/] Assembling context...")
+
     assembled = assemble_context(scan_result, system_prompt_text, model_cfg)
     base_tokens = assembled.total_tokens
 
-    if verbose:
+    if not verbose:
+        console.print(f"  [green]✓[/] Context: {base_tokens:,} tokens")
+    elif verbose:
         console.print(f"[dim]Assembled context: {base_tokens:,} tokens[/]")
 
     # ------------------------------------------------------------------
     # 6. Determine thinking profile
     # ------------------------------------------------------------------
+    if model_cfg.is_reasoning and not verbose:
+        console.print("[bold cyan]▶[/] Configuring reasoning profile...")
+
     if model_cfg.is_reasoning:
         if thinking:
             # CLI flag provided — map to THINKING_RATIOS
@@ -212,10 +274,14 @@ def scan(
             f"[dim]Thinking ratio: {thinking_ratio}, "
             f"max thinking tokens: {max_thinking_tokens:,}[/]"
         )
+    elif not verbose and model_cfg.is_reasoning:
+        console.print(f"  [green]✓[/] Thinking ratio: {thinking_ratio}")
 
     # ------------------------------------------------------------------
     # 7. Simulate agent loops
     # ------------------------------------------------------------------
+    if not verbose:
+        console.print("[bold cyan]▶[/] Simulating agent loops...")
     params = SimParams(
         model_id=model_cfg.id,
         base_tokens=base_tokens,
@@ -231,7 +297,9 @@ def scan(
 
     sim_result = simulate_agent_loops(params)
 
-    if verbose:
+    if not verbose:
+        console.print("  [green]✓[/] Simulation complete")
+    elif verbose:
         console.print(
             f"[dim]Simulation complete: "
             f"{sim_result.total_input_tokens:,} input, "
@@ -242,9 +310,14 @@ def scan(
     # ------------------------------------------------------------------
     # 8. Compute costs
     # ------------------------------------------------------------------
+    if not verbose:
+        console.print("[bold cyan]▶[/] Computing costs...")
+
     cost = compute_costs(sim_result, model_cfg)
 
-    if verbose:
+    if not verbose:
+        console.print(f"  [green]✓[/] Total cost: ${cost.total_cost:.6f}")
+    elif verbose:
         console.print(f"[dim]Total cost: ${cost.total_cost:.6f}[/]")
 
     # ------------------------------------------------------------------
@@ -261,7 +334,10 @@ def scan(
     # ------------------------------------------------------------------
     if cost_limit is not None and cost.total_cost > cost_limit:
         console.print(
-            f"[red]Cost ${cost.total_cost:.4f} exceeds limit "
-            f"${cost_limit:.4f} — exiting with code 1[/]"
+            Panel(
+                f"[red]Cost ${cost.total_cost:.4f} exceeds limit "
+                f"${cost_limit:.4f} — exiting with code 1[/]",
+                border_style="red",
+            )
         )
         sys.exit(1)

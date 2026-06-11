@@ -6,6 +6,7 @@ counting with a character-based fallback.
 
 from __future__ import annotations
 
+import functools
 import logging
 
 import tiktoken
@@ -40,6 +41,7 @@ _ENCODING_PREFIX_MAP: list[tuple[str, str]] = [
 _DEFAULT_ENCODING = "cl100k_base"
 
 
+@functools.lru_cache(maxsize=128)
 def resolve_encoding(model_id: str, tokenizer: str) -> str:
     """Resolve a ``tiktoken`` encoding name from a *model_id* and *tokenizer* hint.
 

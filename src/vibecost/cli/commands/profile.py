@@ -8,6 +8,43 @@ from rich.table import Table
 
 from vibecost.config.models import get_models_by_provider
 
+_PROVIDER_EMOJI: dict[str, str] = {
+    "openai": "🤖",
+    "anthropic": "🌀",
+    "google": "🌐",
+    "deepseek": "🧠",
+    "meta": "💜",
+    "alibaba": "☁️",
+    "mistral": "🌬️",
+    "cohere": "🔮",
+    "zhipu": "🏔️",
+}
+
+_ENGINE_DISPLAY: dict[str, str] = {
+    "tiktoken": "🔢 tiktoken",
+    "sentencepiece": "📏 sentencepiece",
+}
+
+
+def _style_price(price: float, threshold_low: float = 3, threshold_high: float = 15) -> str:
+    if price < threshold_low:
+        return f"[green]${price:.2f}[/]"
+    elif price < threshold_high:
+        return f"[yellow]${price:.2f}[/]"
+    else:
+        return f"[red]${price:.2f}[/]"
+
+
+def _style_context(context: int) -> str:
+    if context < 32_000:
+        return f"{context:,}"
+    elif context < 128_000:
+        return f"[green]{context:,}[/]"
+    elif context < 500_000:
+        return f"[yellow]{context:,}[/]"
+    else:
+        return f"[bold magenta]{context:,}[/]"
+
 
 @click.group("profile")
 def profile() -> None:
@@ -30,7 +67,7 @@ def _render_providers(provider: str | None) -> None:
     console = Console()
     grouped = get_models_by_provider(provider)
 
-    if not grouped:
+    if not grouped or all(len(ms) == 0 for ms in grouped.values()):
         if provider:
             console.print(f"[yellow]No models found for provider '{provider}'.[/]")
         else:
@@ -41,8 +78,9 @@ def _render_providers(provider: str | None) -> None:
         if not models:
             continue
 
+        emoji = _PROVIDER_EMOJI.get(prov_name.lower(), "⚡")
         table = Table(
-            title=f"[bold cyan]{prov_name}[/]",
+            title=f"{emoji}  [bold cyan]{prov_name}[/]  [dim]({len(models)} models)[/]",
             title_style="bold",
             show_edge=True,
             padding=(0, 1),
@@ -59,32 +97,37 @@ def _render_providers(provider: str | None) -> None:
         table.add_column("Reasoning", no_wrap=True)
         table.add_column("Notes")
 
+        is_alt = False
         for m in models:
-            context_str = f"{m.context_window:,}"
-            input_price = f"${m.pricing.input_per_million:.2f}"
-            output_price = f"${m.pricing.output_per_million:.2f}"
+            context_str = _style_context(m.context_window)
+            input_price = _style_price(m.pricing.input_per_million)
+            output_price = _style_price(m.pricing.output_per_million, threshold_low=10, threshold_high=50)
             cache_read = (
-                f"${m.pricing.cache_read_per_million:.2f}"
+                _style_price(m.pricing.cache_read_per_million)
                 if m.pricing.cache_read_per_million is not None
                 else "-"
             )
             cache_write = (
-                f"${m.pricing.cache_write_per_million:.2f}"
+                _style_price(m.pricing.cache_write_per_million)
                 if m.pricing.cache_write_per_million is not None
                 else "-"
             )
-            reasoning = "yes" if m.is_reasoning else "no"
-            notes = m.notes if m.notes else ""
+            reasoning = "[green]✓ Reasoning[/]" if m.is_reasoning else "[dim]—[/]"
+            notes = f"[dim italic]{m.notes}[/]" if m.notes else ""
+
+            engine_display = _ENGINE_DISPLAY.get(m.tokenizer_engine, m.tokenizer_engine)
+            model_id_str = f"[dim]{m.id}[/]" if is_alt else m.id
+            is_alt = not is_alt
 
             table.add_row(
-                m.id,
+                model_id_str,
                 m.display_name,
                 context_str,
                 input_price,
                 output_price,
                 cache_read,
                 cache_write,
-                m.tokenizer_engine,
+                engine_display,
                 reasoning,
                 notes,
             )
@@ -92,3 +135,6 @@ def _render_providers(provider: str | None) -> None:
         console.print()
         console.print(table)
         console.print()
+
+    total_models = sum(len(ms) for ms in grouped.values())
+    console.print(f"[dim]{total_models} models across {len(grouped)} providers[/]")
